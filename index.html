@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mastermind — Indovina il Codice Segreto!</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #1c1c2a;
+  color: white;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* ── SETUP SCREEN ─────────────────────────────────────────────────────── */
+#setup-screen {
+  text-align: center;
+  width: 440px;
+  background: #1c1c2a;
+}
+
+#setup-screen h1 {
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: #64b4ff;
+  letter-spacing: 4px;
+  margin-bottom: 12px;
+}
+
+#setup-screen .subtitle {
+  color: #aaa;
+  font-size: 1.05rem;
+  margin-bottom: 28px;
+}
+
+.mode-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.mode-btn {
+  width: 90px;
+  height: 68px;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  white-space: pre-line;
+  line-height: 1.4;
+  transition: filter 0.15s, transform 0.1s;
+}
+.mode-btn:hover { filter: brightness(1.25); transform: translateY(-2px); }
+.mode-btn:active { transform: translateY(0); }
+
+/* ── GAME SCREEN ──────────────────────────────────────────────────────── */
+#game-screen {
+  display: none;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* Left column */
+.left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Secret panel */
+#secret-panel {
+  background: #12121e;
+  border-radius: 4px;
+  padding: 6px 8px 8px;
+}
+
+#secret-panel .panel-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #646482;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+#secret-row {
+  display: flex;
+  gap: 0;
+}
+
+/* Board panel */
+#board-panel {
+  background: #26263a;
+  border-radius: 4px;
+  padding: 8px 8px 4px;
+  overflow-y: auto;
+  max-height: 75vh;
+}
+
+.board-row {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 2px 4px 2px 0;
+  margin-bottom: 1px;
+  transition: background 0.1s;
+}
+.board-row.active { background: #34344b; }
+
+.row-num {
+  width: 26px;
+  font-size: 0.72rem;
+  color: #555570;
+  text-align: right;
+  padding-right: 5px;
+  flex-shrink: 0;
+}
+
+.pegs-row {
+  display: flex;
+}
+
+/* Feedback */
+.feedback-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  margin-left: 8px;
+}
+
+.fb-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.fb-black { background: #111;    border: 1px solid #555; }
+.fb-white { background: #f0f0f0; border: 1px solid #999; }
+.fb-empty { background: #2e2e41; }
+
+/* Pegs */
+.peg {
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.peg.hole {
+  background: #2e2e41;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
+  border: 1.5px solid #46465f;
+}
+.peg.hole-active {
+  background: #3a3a52;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
+  border: 1.5px solid #5a5a7a;
+  cursor: pointer;
+}
+.peg.hole-active:hover {
+  background: #444466;
+}
+.peg.question {
+  background: #2e2e41;
+  border: 1.5px solid #46465f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #50506a;
+  cursor: default;
+}
+
+/* Right column */
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 237px;
+  flex-shrink: 0;
+}
+
+/* Palette */
+#palette-panel {
+  background: #26263a;
+  border-radius: 4px;
+  padding: 6px 8px 8px;
+}
+#palette-panel .panel-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #646482;
+  letter-spacing: 1px;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.palette-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.color-btn {
+  height: 40px;
+  border-radius: 6px;
+  background: #303048;
+  border: 2px solid transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  color: #ccc;
+  font-size: 0.82rem;
+  transition: filter 0.1s;
+  user-select: none;
+}
+.color-btn:hover { filter: brightness(1.2); }
+.color-btn.selected {
+  background: #3e3e5a;
+  border-color: white;
+  color: white;
+}
+.peg-mini {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Status */
+#status-label {
+  background: #303044;
+  border-radius: 4px;
+  padding: 8px 10px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #ffffcc;
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: pre-line;
+  line-height: 1.4;
+}
+
+/* Action buttons */
+.action-btn {
+  width: 100%;
+  height: 42px;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+  letter-spacing: 0.5px;
+}
+.action-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-1px); }
+.action-btn:active:not(:disabled) { transform: translateY(0); }
+.action-btn:disabled { opacity: 0.45; cursor: default; }
+
+#btn-confirm { background: #32963b; }
+#btn-clear   { background: #aa4123; }
+#btn-new     { background: #2d5fb9; }
+#btn-menu    { background: #46465f; }
+
+#legend {
+  font-size: 0.78rem;
+  color: #828296;
+  line-height: 1.6;
+}
+
+#btn-mute {
+  width: 100%;
+  background: none;
+  border: 1px solid #3a3a52;
+  border-radius: 4px;
+  color: #828296;
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 5px 8px;
+  transition: background 0.12s, color 0.12s;
+  text-align: left;
+}
+#btn-mute:hover { background: #2a2a3e; color: #aaa; }
+#btn-mute.muted { color: #555; border-color: #2a2a3a; }
+
+/* ── MODALE ───────────────────────────────────────────────────────────── */
+#modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+#modal-overlay.open { display: flex; }
+
+#modal-box {
+  background: #2a2a3e;
+  border: 1px solid #44445e;
+  border-radius: 10px;
+  padding: 28px 32px 22px;
+  min-width: 280px;
+  max-width: 340px;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  animation: modal-in 0.15s ease;
+}
+@keyframes modal-in {
+  from { transform: scale(0.88); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+#modal-text {
+  font-size: 1rem;
+  color: #e0e0f0;
+  margin-bottom: 22px;
+  line-height: 1.5;
+}
+
+.modal-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.modal-btn {
+  min-width: 90px;
+  height: 38px;
+  border: none;
+  border-radius: 5px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.12s, transform 0.1s;
+  color: white;
+}
+.modal-btn:hover  { filter: brightness(1.2); transform: translateY(-1px); }
+.modal-btn:active { transform: translateY(0); }
+#modal-yes { background: #32963b; }
+#modal-no  { background: #66465f; }
+
+/* ── HISCORE BUTTON (setup) ───────────────────────────────────────────── */
+.hs-open-btn {
+  display: inline-block;
+  margin-top: 22px;
+  background: none;
+  border: 1px solid #44445e;
+  border-radius: 6px;
+  color: #828296;
+  font-size: 0.9rem;
+  padding: 7px 22px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  letter-spacing: 0.5px;
+}
+.hs-open-btn:hover { background: #2a2a3e; color: #c8a840; border-color: #c8a840; }
+
+/* ── HISCORE MODAL ────────────────────────────────────────────────────── */
+#hs-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+#hs-overlay.open { display: flex; }
+
+#hs-box {
+  background: #242436;
+  border: 1px solid #44445e;
+  border-radius: 10px;
+  padding: 26px 28px 20px;
+  min-width: 360px;
+  max-width: 420px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  animation: modal-in 0.15s ease;
+}
+
+#hs-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #c8a840;
+  text-align: center;
+  letter-spacing: 2px;
+  margin-bottom: 18px;
+}
+
+.hs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #33334a;
+}
+.hs-row:last-child { border-bottom: none; }
+
+.hs-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  color: white;
+  width: 82px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.hs-info {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.hs-score {
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #c8a840;
+  min-width: 50px;
+}
+
+.hs-moves {
+  font-size: 0.8rem;
+  color: #aaa;
+}
+
+.hs-date {
+  font-size: 0.75rem;
+  color: #666;
+  margin-left: auto;
+}
+
+.hs-empty {
+  font-size: 1.1rem;
+  color: #444;
+}
+
+.hs-footer {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+
+.hs-btn {
+  height: 36px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 5px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: white;
+  transition: filter 0.12s, transform 0.1s;
+}
+.hs-btn:hover  { filter: brightness(1.2); transform: translateY(-1px); }
+.hs-btn:active { transform: translateY(0); }
+#hs-reset { background: #7a2828; }
+#hs-close { background: #46465f; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ HISCORE MODAL ══════════════════ -->
+<div id="hs-overlay">
+  <div id="hs-box">
+    <div id="hs-title">🏆 HALL OF FAME</div>
+    <div id="hs-content"></div>
+    <div class="hs-footer">
+      <button class="hs-btn" id="hs-reset" onclick="resetHiscores()">🗑 Reset</button>
+      <button class="hs-btn" id="hs-close" onclick="closeHiscoreModal()">✕ Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODALE ═════════════════════════ -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div id="modal-text"></div>
+    <div class="modal-buttons">
+      <button class="modal-btn" id="modal-yes">Sì</button>
+      <button class="modal-btn" id="modal-no">No</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SETUP SCREEN ═══════════════════ -->
+<div id="setup-screen">
+  <h1>MASTERMIND</h1>
+  <p class="subtitle">Quante posizioni vuoi indovinare?</p>
+  <div class="mode-buttons">
+    <button class="mode-btn" style="background:#288c3c" onclick="startGame(2)">2 Posizioni&#10;8 tentativi</button>
+    <button class="mode-btn" style="background:#2d6ebe" onclick="startGame(3)">3 Posizioni&#10;10 tentativi</button>
+    <button class="mode-btn" style="background:#966414" onclick="startGame(4)">4 Posizioni&#10;10 tentativi</button>
+    <button class="mode-btn" style="background:#a02828" onclick="startGame(5)">5 Posizioni&#10;20 tentativi</button>
+  </div>
+  <button class="hs-open-btn" onclick="openHiscoreModal()">🏆 Hi-Score</button>
+</div>
+
+<!-- ═══════════════════ GAME SCREEN ════════════════════ -->
+<div id="game-screen">
+  <div class="left-col">
+    <div id="secret-panel">
+      <div class="panel-label">CODICE SEGRETO</div>
+      <div id="secret-row"></div>
+    </div>
+    <div id="board-panel">
+      <div id="board"></div>
+    </div>
+  </div>
+  <div class="right-col">
+    <div id="palette-panel">
+      <div class="panel-label">PALETTE</div>
+      <div class="palette-grid" id="palette-grid"></div>
+    </div>
+    <div id="status-label">Seleziona un colore e piazza!</div>
+    <button class="action-btn" id="btn-confirm" onclick="confirmRow()">✔  Conferma</button>
+    <button class="action-btn" id="btn-clear"   onclick="clearRow()">✖  Cancella</button>
+    <button class="action-btn" id="btn-new"     onclick="newGame()">↺  Nuova</button>
+    <button class="action-btn" id="btn-menu"    onclick="goMenu()">☰  Menu</button>
+    <div id="legend">⚫ = posizione esatta<br>⚪ = colore giusto, posto sbagliato</div>
+    <button id="btn-mute" onclick="toggleMute()">🔊 Audio attivo</button>
+  </div>
+</div>
+
+<script>
+// ── Audio (Web Audio API, nessun file esterno) ────────────────────────────
+let _actx = null;
+let _muted = false;
+
+function actx() {
+  if (!_actx) _actx = new (window.AudioContext || window.webkitAudioContext)();
+  return _actx;
+}
+
+function tone(freq, type, duration, vol, delay = 0) {
+  if (_muted) return;
+  const ctx = actx();
+  const osc  = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.type = type;
+  const t = ctx.currentTime + delay;
+  osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  osc.start(t);
+  osc.stop(t + duration + 0.02);
+}
+
+function ramp(f0, f1, type, duration, vol, delay = 0) {
+  if (_muted) return;
+  const ctx = actx();
+  const osc  = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.type = type;
+  const t = ctx.currentTime + delay;
+  osc.frequency.setValueAtTime(f0, t);
+  osc.frequency.exponentialRampToValueAtTime(f1, t + duration);
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  osc.start(t);
+  osc.stop(t + duration + 0.02);
+}
+
+function soundPegPlace()    { tone(820, 'sine', 0.07, 0.28); tone(400, 'sine', 0.05, 0.08, 0.02); }
+function soundColorSelect() { tone(640, 'sine', 0.05, 0.12); }
+function soundClear()       { ramp(650, 220, 'sine', 0.2, 0.28); }
+function soundWarning()     { tone(160, 'square', 0.1, 0.32); tone(130, 'square', 0.14, 0.25, 0.1); }
+function soundNewGame()     { tone(440, 'sine', 0.12, 0.28); tone(660, 'sine', 0.15, 0.32, 0.12); }
+
+function soundFeedback(bl, wh) {
+  for (let i = 0; i < bl; i++)
+    tone(1100 + i * 180, 'sine', 0.22, 0.45, i * 0.17);
+  const off = bl * 0.17 + (bl > 0 ? 0.08 : 0);
+  for (let i = 0; i < wh; i++)
+    tone(720 + i * 100, 'triangle', 0.18, 0.28, off + i * 0.14);
+}
+
+function soundWin() {
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((f, i) => tone(f, 'sine', 0.38, 0.48, i * 0.15));
+  notes.forEach(f  => tone(f, 'sine', 0.9, 0.32, notes.length * 0.15));
+}
+
+function soundLose() {
+  ramp(420, 260, 'sawtooth', 0.35, 0.32);
+  ramp(330, 190, 'sawtooth', 0.45, 0.28, 0.3);
+  ramp(240, 110, 'sawtooth', 0.55, 0.22, 0.65);
+}
+
+function toggleMute() {
+  _muted = !_muted;
+  const btn = document.getElementById('btn-mute');
+  btn.textContent = _muted ? '🔇 Audio disattivo' : '🔊 Audio attivo';
+  btn.classList.toggle('muted', _muted);
+}
+
+// ── Hi-Score ──────────────────────────────────────────────────────────────
+const HS_KEY = 'mastermind_hs';
+
+const HS_LEVELS = [
+  { pos: 2, name: 'Facile',     color: '#288c3c', max: 8  },
+  { pos: 3, name: 'Classico 3', color: '#2d6ebe', max: 10 },
+  { pos: 4, name: 'Classico 4', color: '#966414', max: 10 },
+  { pos: 5, name: 'Massacro',   color: '#a02828', max: 20 },
+];
+
+function loadHiscores() {
+  try { return JSON.parse(localStorage.getItem(HS_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function computeScore(moves, mt) {
+  return Math.round((1 - (moves - 1) / mt) * 1000);
+}
+
+function saveHiscore(positions, moves) {
+  const hs    = loadHiscores();
+  const key   = String(positions);
+  const mt    = maxTriesFor(positions);
+  const score = computeScore(moves, mt);
+  if (!hs[key] || score > hs[key].score) {
+    const d = new Date();
+    hs[key] = {
+      moves, score,
+      date: `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`
+    };
+    localStorage.setItem(HS_KEY, JSON.stringify(hs));
+    return true;
+  }
+  return false;
+}
+
+function openHiscoreModal() {
+  renderHiscoreContent();
+  document.getElementById('hs-overlay').classList.add('open');
+}
+
+function closeHiscoreModal() {
+  document.getElementById('hs-overlay').classList.remove('open');
+}
+
+function resetHiscores() {
+  closeHiscoreModal();
+  showModal('Resettare tutti gli hi-score?', () => {
+    localStorage.removeItem(HS_KEY);
+    openHiscoreModal();
+  });
+}
+
+function renderHiscoreContent() {
+  const hs  = loadHiscores();
+  const box = document.getElementById('hs-content');
+  box.innerHTML = '';
+
+  HS_LEVELS.forEach(lv => {
+    const entry = hs[String(lv.pos)];
+
+    const row = document.createElement('div');
+    row.className = 'hs-row';
+
+    const badge = document.createElement('div');
+    badge.className = 'hs-badge';
+    badge.style.background = lv.color;
+    badge.textContent = lv.name;
+
+    const info = document.createElement('div');
+    info.className = 'hs-info';
+
+    if (entry) {
+      const sc   = document.createElement('span');
+      sc.className = 'hs-score';
+      sc.textContent = entry.score;
+
+      const mv   = document.createElement('span');
+      mv.className = 'hs-moves';
+      mv.textContent = `${entry.moves} moss${entry.moves === 1 ? 'a' : 'e'}`;
+
+      const dt   = document.createElement('span');
+      dt.className = 'hs-date';
+      dt.textContent = entry.date;
+
+      info.append(sc, mv, dt);
+    } else {
+      const em = document.createElement('span');
+      em.className = 'hs-empty';
+      em.textContent = '—';
+      info.appendChild(em);
+    }
+
+    row.append(badge, info);
+    box.appendChild(row);
+  });
+}
+
+// ── Colori (stessi del VB.NET) ────────────────────────────────────────────
+const COLORS = [
+  { name: 'Rosso',   r: 220, g: 50,  b: 50  },
+  { name: 'Verde',   r: 40,  g: 170, b: 60  },
+  { name: 'Blu',     r: 50,  g: 110, b: 220 },
+  { name: 'Giallo',  r: 230, g: 200, b: 30  },
+  { name: 'Arancio', r: 220, g: 110, b: 30  },
+  { name: 'Viola',   r: 160, g: 55,  b: 200 },
+];
+
+function pegGradient(idx) {
+  const c = COLORS[idx];
+  const lr = Math.min(255, c.r + 80);
+  const lg = Math.min(255, c.g + 80);
+  const lb = Math.min(255, c.b + 80);
+  const dr = Math.max(0, c.r - 50);
+  const dg = Math.max(0, c.g - 50);
+  const db = Math.max(0, c.b - 50);
+  return `radial-gradient(circle at 35% 30%, rgb(${lr},${lg},${lb}) 0%, rgb(${c.r},${c.g},${c.b}) 55%, rgb(${dr},${dg},${db}) 100%)`;
+}
+
+function pegBorder(idx) {
+  const c = COLORS[idx];
+  const dr = Math.max(0, c.r - 60);
+  const dg = Math.max(0, c.g - 60);
+  const db = Math.max(0, c.b - 60);
+  return `1.5px solid rgb(${dr},${dg},${db})`;
+}
+
+function pegSizeFor(n) {
+  return { 2: 44, 3: 40, 4: 36, 5: 32 }[n];
+}
+
+function maxTriesFor(n) {
+  return { 2: 8, 3: 10, 4: 10, 5: 20 }[n];
+}
+
+// ── Stato partita ─────────────────────────────────────────────────────────
+let codeLen, maxTries, pegSz, pegMg;
+let secret, board, feedBl, feedWh, curRow, selColor, gameOver;
+
+// ── Avvio ─────────────────────────────────────────────────────────────────
+function startGame(positions) {
+  codeLen  = positions;
+  maxTries = maxTriesFor(positions);
+  pegSz    = pegSizeFor(positions);
+  pegMg    = { 2: 9, 3: 8, 4: 7, 5: 6 }[positions];
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display  = 'flex';
+  initNewGame();
+}
+
+function initNewGame() {
+  secret   = Array.from({ length: codeLen }, () => Math.floor(Math.random() * 6));
+  board    = Array.from({ length: maxTries }, () => Array(codeLen).fill(-1));
+  feedBl   = Array(maxTries).fill(0);
+  feedWh   = Array(maxTries).fill(0);
+  curRow   = 0;
+  selColor = 0;
+  gameOver = false;
+
+  document.getElementById('btn-confirm').disabled = false;
+  document.getElementById('btn-clear').disabled   = false;
+  soundNewGame();
+  setStatus('Seleziona un colore\ne piazza!');
+  renderPalette();
+  renderSecret();
+  renderBoard();
+}
+
+function setStatus(msg) {
+  document.getElementById('status-label').textContent = msg;
+}
+
+// ── Palette ───────────────────────────────────────────────────────────────
+function renderPalette() {
+  const grid = document.getElementById('palette-grid');
+  grid.innerHTML = '';
+  COLORS.forEach((c, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'color-btn' + (i === selColor ? ' selected' : '');
+    const mini = document.createElement('div');
+    mini.className = 'peg-mini';
+    mini.style.background = pegGradient(i);
+    mini.style.border = pegBorder(i);
+    const lbl = document.createElement('span');
+    lbl.textContent = c.name;
+    btn.appendChild(mini);
+    btn.appendChild(lbl);
+    btn.onclick = () => {
+      if (gameOver) return;
+      selColor = i;
+      soundColorSelect();
+      renderPalette();
+      setStatus('Colore:\n' + c.name);
+    };
+    grid.appendChild(btn);
+  });
+}
+
+// ── Codice segreto ────────────────────────────────────────────────────────
+function renderSecret() {
+  const row = document.getElementById('secret-row');
+  row.innerHTML = '';
+  row.style.gap = pegMg + 'px';
+  for (let c = 0; c < codeLen; c++) {
+    const div = document.createElement('div');
+    div.className = 'peg';
+    div.style.width  = pegSz + 'px';
+    div.style.height = pegSz + 'px';
+    if (gameOver) {
+      div.style.background = pegGradient(secret[c]);
+      div.style.border = pegBorder(secret[c]);
+    } else {
+      div.classList.add('question');
+      div.style.fontSize = Math.floor(pegSz * 0.42) + 'px';
+      div.textContent = '?';
+    }
+    row.appendChild(div);
+  }
+}
+
+// ── Board ─────────────────────────────────────────────────────────────────
+function renderBoard() {
+  const container = document.getElementById('board');
+  container.innerHTML = '';
+  const cellH = pegSz + pegMg * 2;
+
+  for (let r = 0; r < maxTries; r++) {
+    const isActive = (r === curRow && !gameOver);
+
+    const row = document.createElement('div');
+    row.className = 'board-row' + (isActive ? ' active' : '');
+
+    // Numero riga
+    const num = document.createElement('div');
+    num.className = 'row-num';
+    num.textContent = String(r + 1).padStart(2, '0');
+    row.appendChild(num);
+
+    // Pioli
+    const pegsDiv = document.createElement('div');
+    pegsDiv.className = 'pegs-row';
+    pegsDiv.style.gap = pegMg + 'px';
+    pegsDiv.style.padding = pegMg + 'px 0';
+
+    for (let c = 0; c < codeLen; c++) {
+      const peg = document.createElement('div');
+      peg.className = 'peg';
+      peg.style.width  = pegSz + 'px';
+      peg.style.height = pegSz + 'px';
+
+      if (board[r][c] >= 0) {
+        peg.style.background = pegGradient(board[r][c]);
+        peg.style.border = pegBorder(board[r][c]);
+      } else if (isActive) {
+        peg.classList.add('hole-active');
+        const col = c;
+        peg.onclick = () => placePeg(col);
+      } else {
+        peg.classList.add('hole');
+      }
+      pegsDiv.appendChild(peg);
+    }
+    row.appendChild(pegsDiv);
+
+    // Feedback
+    const fb = document.createElement('div');
+    fb.className = 'feedback-grid';
+    // Larghezza del feedback: sempre 2 colonne, altezza variabile
+    const fbDotSz = 12;
+    const fbGap = 3;
+    const fbCols = 2;
+    fb.style.gridTemplateColumns = `repeat(${fbCols}, ${fbDotSz}px)`;
+    fb.style.gap = fbGap + 'px';
+
+    for (let i = 0; i < codeLen; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'fb-dot';
+      if (r < curRow || (r === curRow && gameOver && feedBl[r] > 0)) {
+        if (i < feedBl[r])             dot.classList.add('fb-black');
+        else if (i < feedBl[r] + feedWh[r]) dot.classList.add('fb-white');
+        else                            dot.classList.add('fb-empty');
+      } else {
+        dot.classList.add('fb-empty');
+      }
+      fb.appendChild(dot);
+    }
+    row.appendChild(fb);
+    container.appendChild(row);
+  }
+
+  // Scrolla alla riga attiva
+  if (!gameOver && curRow > 0) {
+    const boardPanel = document.getElementById('board-panel');
+    const rowHeight = cellH + 3;
+    const scrollTarget = curRow * rowHeight - 60;
+    boardPanel.scrollTop = Math.max(0, scrollTarget);
+  }
+}
+
+function placePeg(col) {
+  if (gameOver) return;
+  board[curRow][col] = selColor;
+  soundPegPlace();
+  renderBoard();
+}
+
+// ── Logica ────────────────────────────────────────────────────────────────
+function computeFeedback(row) {
+  let bl = 0, wh = 0;
+  const su = Array(codeLen).fill(false);
+  const gu = Array(codeLen).fill(false);
+
+  for (let i = 0; i < codeLen; i++) {
+    if (board[row][i] === secret[i]) {
+      bl++; su[i] = true; gu[i] = true;
+    }
+  }
+  for (let i = 0; i < codeLen; i++) {
+    if (gu[i]) continue;
+    for (let j = 0; j < codeLen; j++) {
+      if (!su[j] && board[row][i] === secret[j]) {
+        wh++; su[j] = true; break;
+      }
+    }
+  }
+  return { bl, wh };
+}
+
+function confirmRow() {
+  if (gameOver) return;
+
+  for (let c = 0; c < codeLen; c++) {
+    if (board[curRow][c] === -1) {
+      soundWarning();
+      setStatus(`⚠ Completa le\n${codeLen} posizioni!`);
+      return;
+    }
+  }
+
+  const { bl, wh } = computeFeedback(curRow);
+  feedBl[curRow] = bl;
+  feedWh[curRow] = wh;
+
+  if (bl === codeLen) {
+    gameOver = true;
+    document.getElementById('btn-confirm').disabled = true;
+    document.getElementById('btn-clear').disabled   = true;
+    renderSecret();
+    renderBoard();
+    soundWin();
+    const isRecord = saveHiscore(codeLen, curRow + 1);
+    const moves    = curRow + 1;
+    setStatus(`🎉 BRAVO!\nIn ${moves} ${moves === 1 ? 'tentativo' : 'tentativi'}!${isRecord ? '\n🏆 Nuovo record!' : ''}`);
+    return;
+  }
+
+  curRow++;
+
+  if (curRow >= maxTries) {
+    gameOver = true;
+    document.getElementById('btn-confirm').disabled = true;
+    document.getElementById('btn-clear').disabled   = true;
+    renderSecret();
+    renderBoard();
+    soundFeedback(bl, wh);
+    soundLose();
+    setStatus('😞 Hai perso!\nCodice rivelato ↑');
+    return;
+  }
+
+  soundFeedback(bl, wh);
+  renderBoard();
+  setStatus(`Tentativo ${curRow + 1}/${maxTries}`);
+}
+
+function clearRow() {
+  if (gameOver) return;
+  board[curRow].fill(-1);
+  soundClear();
+  renderBoard();
+  setStatus('Riga cancellata.');
+}
+
+// ── Modale ────────────────────────────────────────────────────────────────
+function showModal(message, onConfirm) {
+  const overlay = document.getElementById('modal-overlay');
+  document.getElementById('modal-text').textContent = message;
+  overlay.classList.add('open');
+
+  const btnYes = document.getElementById('modal-yes');
+  const btnNo  = document.getElementById('modal-no');
+
+  function close() {
+    overlay.classList.remove('open');
+    btnYes.removeEventListener('click', onYes);
+    btnNo.removeEventListener('click', onNo);
+  }
+  function onYes() { close(); onConfirm(); }
+  function onNo()  { close(); }
+
+  btnYes.addEventListener('click', onYes);
+  btnNo.addEventListener('click', onNo);
+}
+
+function newGame() {
+  if (!gameOver) {
+    showModal('Abbandonare la partita?', initNewGame);
+    return;
+  }
+  initNewGame();
+}
+
+function goMenu() {
+  if (!gameOver) {
+    showModal('Tornare al menu?', () => {
+      document.getElementById('game-screen').style.display  = 'none';
+      document.getElementById('setup-screen').style.display = 'block';
+    });
+    return;
+  }
+  document.getElementById('game-screen').style.display  = 'none';
+  document.getElementById('setup-screen').style.display = 'block';
+}
+</script>
+</body>
+</html>
